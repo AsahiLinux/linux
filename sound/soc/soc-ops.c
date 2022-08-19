@@ -434,6 +434,24 @@ static int snd_soc_clip_to_platform_max(struct snd_kcontrol *kctl)
 	return 0;
 }
 
+static int soc_limit_volume(struct snd_kcontrol *kctl, int max)
+{
+	struct soc_mixer_control *mc = (struct soc_mixer_control *)kctl->private_value;
+	int ctl_max;
+
+	if (kctl->info == snd_soc_info_volsw_sx)
+	/* For SX controls max is the number of steps from min. */
+		ctl_max = mc->max;
+	else
+		ctl_max = mc->max - mc->min;
+
+	if (max > ctl_max)
+		return -EINVAL;
+
+	mc->platform_max = max;
+	return snd_soc_clip_to_platform_max(kctl);
+}
+
 /**
  * snd_soc_limit_volume - Set new limit to an existing volume control.
  *
@@ -446,35 +464,20 @@ static int snd_soc_clip_to_platform_max(struct snd_kcontrol *kctl)
 int snd_soc_limit_volume(struct snd_soc_card *card, const char *name, int max)
 {
 	struct snd_kcontrol *kctl;
-	int ret = -EINVAL;
 
 	/* Sanity check for name and max */
 	if (unlikely(!name || max <= 0))
 		return -EINVAL;
 
 	kctl = snd_soc_card_get_kcontrol(card, name);
-	if (kctl) {
-		struct soc_mixer_control *mc =
-			(struct soc_mixer_control *)kctl->private_value;
-		int ctl_max;
-
-		if (kctl->info == snd_soc_info_volsw_sx)
-		/* For SX controls max is the number of steps from min. */
-			ctl_max = mc->max;
-		else
-			ctl_max = mc->max - mc->min;
-
-		if (max <= ctl_max) {
-			mc->platform_max = max;
-			ret = snd_soc_clip_to_platform_max(kctl);
-		}
-	} else {
+	if (!kctl) {
 		/* Some cards blindly add limits for multiple variants. */
 		dev_dbg(card->dev, "Volume limit for unknown control '%s'\n",
 			name);
+		return -EINVAL;
 	}
 
-	return ret;
+	return soc_limit_volume(kctl, max);
 }
 EXPORT_SYMBOL_GPL(snd_soc_limit_volume);
 
