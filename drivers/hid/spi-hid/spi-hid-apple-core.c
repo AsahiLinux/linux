@@ -359,13 +359,6 @@ static int apple_ll_raw_request(struct hid_device *hdev,
 	case HID_REQ_SET_REPORT:
 		if (buf[0] != reportnum)
 			return -EINVAL;
-		if (reportnum != idev->id) {
-			dev_warn(&spihid->spidev->dev,
-				 "device:%u reportnum:"
-				 "%hhu mismatch",
-				 idev->id, reportnum);
-			return -EINVAL;
-		}
 		return spihid_apple_request(spihid, idev->id, 0x52, reportnum, 0x00, 2, buf, len);
 	default:
 		return -EIO;
