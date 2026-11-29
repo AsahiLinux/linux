@@ -35,12 +35,13 @@
 
 #define SPIHID_MAX_INPUT_REPORT_SIZE 0x800
 
-/* support only keyboard, trackpad and management dev for now */
-#define SPIHID_MAX_DEVICES 3
+/* support only keyboard, trackpad actuator and management dev for now */
+#define SPIHID_MAX_DEVICES 4
 
 #define SPIHID_DEVICE_ID_MNGT 0x0
 #define SPIHID_DEVICE_ID_KBD 0x1
 #define SPIHID_DEVICE_ID_TP 0x2
+#define SPIHID_DEVICE_ID_ACTUATOR 0x3
 #define SPIHID_DEVICE_ID_INFO 0xd0
 
 #define SPIHID_READ_PACKET 0x20
@@ -86,6 +87,7 @@ struct spihid_apple {
 	struct spihid_interface mngt;
 	struct spihid_interface kbd;
 	struct spihid_interface tp;
+	struct spihid_interface actuator;
 
 	wait_queue_head_t wait;
 	struct mutex tx_lock; //< protects against concurrent SPI writes
@@ -279,6 +281,8 @@ static struct spihid_apple *spihid_get_data(struct spihid_interface *idev)
 		return container_of(idev, struct spihid_apple, kbd);
 	case SPIHID_DEVICE_ID_TP:
 		return container_of(idev, struct spihid_apple, tp);
+	case SPIHID_DEVICE_ID_ACTUATOR:
+		return container_of(idev, struct spihid_apple, actuator);
 	default:
 		return NULL;
 	}
@@ -401,6 +405,8 @@ static struct spihid_interface *spihid_get_iface(struct spihid_apple *spihid,
 		return &spihid->kbd;
 	case SPIHID_DEVICE_ID_TP:
 		return &spihid->tp;
+	case SPIHID_DEVICE_ID_ACTUATOR:
+		return &spihid->actuator;
 	default:
 		return NULL;
 	}
@@ -498,7 +504,7 @@ static bool spihid_process_device_info(struct spihid_apple *spihid, u32 iface,
 		if (spihid->num_devices > SPIHID_MAX_DEVICES) {
 			dev_info(
 				dev,
-				"limiting the number of devices to mngt, kbd and mouse");
+				"limiting the number of devices to mngt, kbd, trackpad and actuator");
 			spihid->num_devices = SPIHID_MAX_DEVICES;
 		}
 
@@ -929,6 +935,8 @@ static int spihid_register_hid_device(struct spihid_apple *spihid,
 		hid->type = HID_TYPE_SPI_KEYBOARD;
 	else if (device == SPIHID_DEVICE_ID_TP)
 		hid->type = HID_TYPE_SPI_MOUSE;
+	else
+		hid->type = HID_TYPE_OTHER;
 
 	hid->country = iface->country;
 	hid->dev.parent = &spihid->spidev->dev;
@@ -997,6 +1005,7 @@ int spihid_apple_core_probe(struct spi_device *spi, struct spihid_apple_ops *ops
 
 	spihid->kbd.hid_desc = devm_kmalloc(dev, SPIHID_DESC_MAX, GFP_KERNEL);
 	spihid->tp.hid_desc = devm_kmalloc(dev, SPIHID_DESC_MAX, GFP_KERNEL);
+	spihid->actuator.hid_desc = devm_kmalloc(dev, SPIHID_DESC_MAX, GFP_KERNEL);
 
 	if (!spihid->report.buf || !spihid->kbd.hid_desc ||
 	    !spihid->tp.hid_desc)
