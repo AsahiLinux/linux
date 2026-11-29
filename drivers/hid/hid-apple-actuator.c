@@ -32,7 +32,8 @@ struct actuator {
 static bool is_apple_actuator(struct hid_device *hdev)
 {
 	/* When adding support for new actuators, just add their alternative name here. */
-	return !strcmp(hdev->name, "Apple MTP actuator");
+	return !strcmp(hdev->name, "Apple MTP actuator") ||
+	       !strcmp(hdev->name, "Apple SPI Actuator");
 }
 
 static int apple_actuator_match_dev(struct device *dev, const void *data)
@@ -324,6 +325,8 @@ static void apple_actuator_remove(struct hid_device *actuator_hid_dev)
 
 static const struct hid_device_id apple_actuators[] = {
 	{ HID_DEVICE(BUS_HOST, HID_GROUP_ANY, HOST_VENDOR_ID_APPLE,
+		     HID_ANY_ID), .driver_data = 0 },
+	{ HID_DEVICE(BUS_SPI, HID_GROUP_ANY, SPI_VENDOR_ID_APPLE,
 		     HID_ANY_ID), .driver_data = 0 },
 	{ }
 };
