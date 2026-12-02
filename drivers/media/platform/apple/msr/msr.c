@@ -163,30 +163,29 @@ static inline u8 v4l2_format_info_bpp(const struct v4l2_format_info *info,
 	return 8 * info->bpp[plane] / info->bpp_div[plane];
 }
 
-static int ax_get_plane_size(const struct v4l2_format_info *info, int plane,
-			     const struct v4l2_pix_format_mplane *pix,
-			     bool meta)
+static struct ax_layout ax_get_layout(const struct v4l2_format_info *info,
+				      const struct v4l2_pix_format_mplane *pix,
+				      int plane)
 {
+	struct ax_layout l = {};
 	u8 bpp = v4l2_format_info_bpp(info, plane);
 	u8 tile_dim = plane ? 16 : 32;
 	u8 meta_hdr_bytes = plane ? 8 : 32;
 	unsigned int hdiv = plane ? info->hdiv : 1;
 	unsigned int vdiv = plane ? info->vdiv : 1;
-	unsigned int tw = DIV_ROUND_UP(pix->height / vdiv, tile_dim);
-	unsigned int th = DIV_ROUND_UP(pix->width / hdiv, tile_dim);
+	unsigned int tw, th, meta_tw, meta_th, tile_bytes;
 
-	if (meta) {
-		unsigned int meta_tw, meta_th;
+	tw = DIV_ROUND_UP(pix->height / vdiv, tile_dim);
+	th = DIV_ROUND_UP(pix->width / hdiv, tile_dim);
+	meta_tw = roundup_pow_of_two(tw);
+	meta_th = roundup_pow_of_two(th);
+	tile_bytes = DIV_ROUND_UP(tile_dim * tile_dim * bpp, 8);
 
-		meta_tw = roundup_pow_of_two(tw);
-		meta_th = roundup_pow_of_two(th);
-		return ALIGN(meta_tw * meta_th * meta_hdr_bytes, 16);
-	} else {
-		unsigned int tile_bytes =
-			DIV_ROUND_UP(tile_dim * tile_dim * bpp, 8);
+	l.stride = tw * tile_bytes;
+	l.meta = ALIGN(meta_tw * meta_th * meta_hdr_bytes, 128);
+	l.data = ALIGN(l.stride * th, 128);
 
-		return ALIGN(tw * th * tile_bytes, 16);
-	}
+	return l;
 }
 
 static inline unsigned int v4l2_format_block_width(const struct v4l2_format_info *info, int plane)
@@ -250,6 +249,7 @@ static int msr_buf_fill_ax(struct msr_frame *f, struct msr_vb_buffer *rbuf,
 	const struct v4l2_format_info *info =
 		v4l2_format_info(f->pix.pixelformat);
 	struct sg_table *sgt;
+	struct ax_layout layout[4];
 
 	WARN_ON_ONCE(vb->num_planes != 1 ||  info->mem_planes != 1);
 
@@ -257,20 +257,22 @@ static int msr_buf_fill_ax(struct msr_frame *f, struct msr_vb_buffer *rbuf,
 	sgt = vb2_dma_sg_plane_desc(vb, 0);
 	if (!sgt)
 		return -EFAULT;
-	rbuf->dma_addrs[0] = sg_dma_address(sgt->sgl);
-	rbuf->dma_meta_addrs[0] = rbuf->dma_addrs[0] +
-		ax_get_plane_size(info, 0, &f->pix, false);
 
+	for (i = 0; i < info->comp_planes; i++)
+		layout[i] = ax_get_layout(info, &f->pix, i);
+
+	rbuf->dma_addrs[0] = sg_dma_address(sgt->sgl);
+	rbuf->dma_meta_addrs[0] = rbuf->dma_addrs[0] + layout[0].data;
 
 	for (i = 1; i < info->comp_planes; i++) {
 		rbuf->dma_addrs[i] = rbuf->dma_meta_addrs[i - 1] +
-			ax_get_plane_size(info, i - 1, &f->pix, true);
+			layout[i - 1].meta;
 		rbuf->dma_meta_addrs[i] = rbuf->dma_addrs[i] +
-			ax_get_plane_size(info, i, &f->pix, false);
+			layout[i].data;
 	}
 
 	for (i = 0; i < ARRAY_SIZE(rbuf->stride); i++)
-		rbuf->stride[i] = v4l2_format_plane_stride(info, i, f->pix.width, 2);
+		rbuf->stride[i] = layout[i].stride;
 
 	return 0;
 }
@@ -516,10 +518,10 @@ static void msr_fill_pixfmt(struct msr_ctx *ctx,
 		WARN_ON_ONCE(info->mem_planes != 1);
 		pix_fmt->plane_fmt[0].sizeimage = 0;
 		for (int i = 0; i < info->comp_planes; i++) {
-			pix_fmt->plane_fmt[0].sizeimage +=
-				ax_get_plane_size(info, i, pix_fmt, false);
-			pix_fmt->plane_fmt[0].sizeimage +=
-				ax_get_plane_size(info, i, pix_fmt, true);
+			struct ax_layout l = ax_get_layout(info, pix_fmt, i);
+
+			pix_fmt->plane_fmt[0].sizeimage += l.data;
+			pix_fmt->plane_fmt[0].sizeimage += l.meta;
 		}
 	}
 }
