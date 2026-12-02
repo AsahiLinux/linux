@@ -65,8 +65,8 @@ enum msr_modifier {
 #define MSR_DMA_SUBSAMPLING(v)	FIELD_PREP(GENMASK(3, 2), v)
 #define MSR_DMA_ALPHA(v)	FIELD_PREP(BIT(0), !!(v))
 
-#define MSR_DMA_STORAGE(v)	FIELD_PREP(GENMASK(7, 0), v)
-#define MSR_DMA_MOD(v)		FIELD_PREP(GENMASK(9, 8), v)
+#define MSR_DMA_STORAGE(v)	FIELD_PREP(GENMASK(5, 0), v)
+#define MSR_DMA_MOD(v)		FIELD_PREP(GENMASK(7, 6), v)
 
 #define MSR_FMT_COMP0(v)	FIELD_PREP(GENMASK(1, 0), v)
 #define MSR_FMT_COMP1(v)	FIELD_PREP(GENMASK(9, 8), v)
