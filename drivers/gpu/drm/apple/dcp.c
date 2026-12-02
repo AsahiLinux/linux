@@ -1206,6 +1206,7 @@ static int dcp_platform_probe(struct platform_device *pdev)
 
 	dcp->phy = devm_phy_optional_get(dev, "dp-phy");
 	if (IS_ERR(dcp->phy)) {
+		destroy_piodma_device(dcp);
 		dev_err(dev, "Failed to get dp-phy: %ld\n", PTR_ERR(dcp->phy));
 		return PTR_ERR(dcp->phy);
 	}
@@ -1244,8 +1245,10 @@ static int dcp_platform_probe(struct platform_device *pdev)
 		 * template ADT. TODO: check device ADT
 		 */
 		dcp->hdmi_hpd = devm_gpiod_get_optional(dev, "hdmi-hpd", GPIOD_IN);
-		if (IS_ERR(dcp->hdmi_hpd))
+		if (IS_ERR(dcp->hdmi_hpd)) {
+			destroy_piodma_device(dcp);
 			return PTR_ERR(dcp->hdmi_hpd);
+		}
 		if (dcp->hdmi_hpd) {
 			int irq = gpiod_to_irq(dcp->hdmi_hpd);
 			if (irq < 0) {
@@ -1272,12 +1275,16 @@ static int dcp_platform_probe(struct platform_device *pdev)
 		 *       on battery powered Macbooks.
 		 */
 		dcp->hdmi_pwren = devm_gpiod_get_optional(dev, "hdmi-pwren", GPIOD_OUT_HIGH);
-		if (IS_ERR(dcp->hdmi_pwren))
+		if (IS_ERR(dcp->hdmi_pwren)) {
+			destroy_piodma_device(dcp);
 			return PTR_ERR(dcp->hdmi_pwren);
+		}
 
 		dcp->dp2hdmi_pwren = devm_gpiod_get_optional(dev, "dp2hdmi-pwren", GPIOD_OUT_HIGH);
-		if (IS_ERR(dcp->dp2hdmi_pwren))
+		if (IS_ERR(dcp->dp2hdmi_pwren)) {
+			destroy_piodma_device(dcp);
 			return PTR_ERR(dcp->dp2hdmi_pwren);
+		}
 
 		ret = of_property_read_u32(dev->of_node, "mux-index", &mux_index);
 		if (!ret) {
