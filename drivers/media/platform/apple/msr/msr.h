@@ -23,6 +23,12 @@
 
 struct msr_fmt;
 
+struct ax_layout {
+	u32 stride;
+	u32 data;
+	u32 meta;
+};
+
 enum msr_frm_type {
 	MSR_DST,
 	MSR_SRC
