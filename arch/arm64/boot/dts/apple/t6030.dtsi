@@ -795,7 +795,7 @@
 			mboxes = <&dcpext0_mbox>;
 			mbox-names = "mbox";
 			#if defined(APPLE_USE_PMP)
-			power-domains = <pmp_report_dispext0>;
+			power-domains = <&pmp_report_dispext0>;
 			#else
 			power-domains = <&ps_dispext0_cpu>;
 			#endif
@@ -862,7 +862,7 @@
 			mbox-names = "mbox";
 			mboxes = <&dcpext1_mbox>;
 			#if defined(APPLE_USE_PMP)
-			power-domains = <pmp_report_dispext1>;
+			power-domains = <&pmp_report_dispext1>;
 			#else
 			power-domains = <&ps_dispext1_cpu>;
 			#endif
