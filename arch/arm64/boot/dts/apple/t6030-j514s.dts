@@ -9,6 +9,7 @@
 
 /dts-v1/;
 
+#define APPLE_USE_PMP
 #include "t6030.dtsi"
 #include "t603x-j514-j516.dtsi"
 
