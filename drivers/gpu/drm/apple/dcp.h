@@ -12,6 +12,8 @@
 #include "dcp-internal.h"
 #include "parser.h"
 
+extern bool show_notch;
+
 struct apple_crtc {
 	struct drm_crtc base;
 	struct drm_pending_vblank_event *event;

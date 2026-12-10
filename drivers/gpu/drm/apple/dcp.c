@@ -46,7 +46,7 @@
 
 #define DCP_BOOT_TIMEOUT msecs_to_jiffies(1000)
 
-static bool show_notch;
+bool show_notch;
 module_param(show_notch, bool, 0644);
 MODULE_PARM_DESC(show_notch, "Use the full display height and shows the notch");
 
