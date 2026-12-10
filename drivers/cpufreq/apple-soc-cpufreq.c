@@ -21,6 +21,7 @@
 #include <linux/of_address.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
+#include <linux/pm_domain.h>
 #include <linux/pm_opp.h>
 #include <linux/slab.h>
 
@@ -73,6 +74,7 @@ struct apple_soc_cpufreq_info {
 
 struct apple_cluster {
 	struct device *dev;
+	u32 pm_required_pstate[32];
 	void __iomem *reg_base;
 	const struct apple_soc_cpufreq_info *info;
 };
@@ -182,6 +184,7 @@ static int apple_soc_cpufreq_set_target(struct cpufreq_policy *policy,
 {
 	struct apple_cpu_priv *priv = policy->driver_data;
 	unsigned int pstate = policy->freq_table[index].driver_data;
+	unsigned int pmpstate = priv->cluster->pm_required_pstate[index];
 	u64 reg;
 
 	/* Fallback for newer SoCs */
@@ -201,6 +204,8 @@ static int apple_soc_cpufreq_set_target(struct cpufreq_policy *policy,
 	reg |= APPLE_DVFS_CMD_SET;
 
 	writeq_relaxed(reg, priv->reg_base + APPLE_DVFS_CMD);
+
+	dev_pm_genpd_set_performance_state(priv->cluster->dev, pmpstate);
 
 	return 0;
 }
@@ -305,6 +310,9 @@ static int apple_soc_cpufreq_init(struct cpufreq_policy *policy)
 			goto out_free_cpufreq_table;
 		}
 		freq_table[i].driver_data = dev_pm_opp_get_level(opp);
+		if (!WARN_ON(i >= ARRAY_SIZE(priv->cluster->pm_required_pstate)))
+			priv->cluster->pm_required_pstate[i] =
+				dev_pm_opp_get_required_pstate(opp, 0);
 		dev_pm_opp_put(opp);
 	}
 
