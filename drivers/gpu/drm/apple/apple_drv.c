@@ -284,9 +284,12 @@ static int apple_probe_per_dcp(struct device *dev,
 	bool supports_l10r = !dcp_fw_compat_is_12_x(dcp);
 	enum drm_plane_type plane_type;
 	bool interchange;
-	apple->broken_premult = device_is_compatible(&dcp->dev, "apple,t6030-dcp") ||
-				device_is_compatible(&dcp->dev, "apple,t6031-dcp") ||
-				device_is_compatible(&dcp->dev, "apple,t8122-dcp");
+
+	if (!show_notch)
+		apple->broken_premult =
+			device_is_compatible(&dcp->dev, "apple,t6030-dcp") ||
+			device_is_compatible(&dcp->dev, "apple,t6031-dcp") ||
+			device_is_compatible(&dcp->dev, "apple,t8122-dcp");
 
 	/*
 	 * BUG:
