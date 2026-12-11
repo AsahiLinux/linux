@@ -330,101 +330,121 @@
 			opp-hz = /bits/ 64 <696000000>;
 			opp-level = <1>;
 			clock-latency-ns = <8600>;
+			required-opps = <&popp01>;
 		};
 		opp02 {
 			opp-hz = /bits/ 64 <1092000000>;
 			opp-level = <2>;
 			clock-latency-ns = <18700>;
+			required-opps = <&popp02>;
 		};
 		opp03 {
 			opp-hz = /bits/ 64 <1356000000>;
 			opp-level = <3>;
 			clock-latency-ns = <20700>;
+			required-opps = <&popp03>;
 		};
 		opp04 {
 			opp-hz = /bits/ 64 <1596000000>;
 			opp-level = <4>;
 			clock-latency-ns = <24800>;
+			required-opps = <&popp04>;
 		};
 		opp05 {
 			opp-hz = /bits/ 64 <1884000000>;
 			opp-level = <5>;
 			clock-latency-ns = <30700>;
+			required-opps = <&popp05>;
 		};
 		opp06 {
 			opp-hz = /bits/ 64 <2172000000>;
 			opp-level = <6>;
 			clock-latency-ns = <34400>;
+			required-opps = <&popp06>;
 		};
 		opp07 {
 			opp-hz = /bits/ 64 <2424000000>;
 			opp-level = <7>;
 			clock-latency-ns = <39600>;
+			required-opps = <&popp07>;
 		};
 		opp08 {
 			opp-hz = /bits/ 64 <2616000000>;
 			opp-level = <8>;
 			clock-latency-ns = <40000>;
+			required-opps = <&popp08>;
 		};
 		opp09 {
 			opp-hz = /bits/ 64 <2808000000>;
 			opp-level = <9>;
 			clock-latency-ns = <41800>;
+			required-opps = <&popp09>;
 		};
 		opp10 {
 			opp-hz = /bits/ 64 <2988000000>;
 			opp-level = <10>;
 			clock-latency-ns = <45300>;
+			required-opps = <&popp10>;
 		};
 		opp11 {
 			opp-hz = /bits/ 64 <3144000000>;
 			opp-level = <11>;
 			clock-latency-ns = <46700>;
+			required-opps = <&popp11>;
 		};
 		opp12 {
 			opp-hz = /bits/ 64 <3288000000>;
 			opp-level = <12>;
 			clock-latency-ns = <49200>;
+			required-opps = <&popp12>;
 		};
 		opp13 {
 			opp-hz = /bits/ 64 <3420000000>;
 			opp-level = <13>;
 			clock-latency-ns = <53900>;
+			required-opps = <&popp13>;
 		};
 		opp14 {
 			opp-hz = /bits/ 64 <3576000000>;
 			opp-level = <14>;
 			clock-latency-ns = <53700>;
+			required-opps = <&popp14>;
 		};
 		opp15 {
 			opp-hz = /bits/ 64 <3624000000>;
 			opp-level = <15>;
 			clock-latency-ns = <54000>;
+			required-opps = <&popp15>;
 		};
 		opp16 {
 			opp-hz = /bits/ 64 <3708000000>;
 			opp-level = <16>;
 			clock-latency-ns = <54000>;
+			required-opps = <&popp16>;
 		};
 		opp17 {
 			opp-hz = /bits/ 64 <3780000000>;
 			opp-level = <17>;
 			clock-latency-ns = <54100>;
+			required-opps = <&popp17>;
 		};
 		opp18 {
 			opp-hz = /bits/ 64 <3864000000>;
 			opp-level = <18>;
 			clock-latency-ns = <54300>;
+			required-opps = <&popp18>;
 		};
 		opp19 {
 			opp-hz = /bits/ 64 <3960000000>;
 			opp-level = <19>;
 			clock-latency-ns = <58400>;
+			required-opps = <&popp19>;
 		};
 		opp20 {
 			opp-hz = /bits/ 64 <4056000000>;
 			opp-level = <20>;
 			clock-latency-ns = <58700>;
+			required-opps = <&popp20>;
 		};
 	};
 
@@ -442,41 +462,154 @@
 			opp-hz = /bits/ 64 <744000000>;
 			opp-level = <1>;
 			clock-latency-ns = <7700>;
+			required-opps = <&eopp01>;
 		};
 		opp02 {
 			opp-hz = /bits/ 64 <1044000000>;
 			opp-level = <2>;
 			clock-latency-ns = <21200>;
+			required-opps = <&eopp02>;
 		};
 		opp03 {
 			opp-hz = /bits/ 64 <1476000000>;
 			opp-level = <3>;
 			clock-latency-ns = <26400>;
+			required-opps = <&eopp03>;
 		};
 		opp04 {
 			opp-hz = /bits/ 64 <2004000000>;
 			opp-level = <4>;
 			clock-latency-ns = <40500>;
+			required-opps = <&eopp04>;
 		};
 		opp05 {
 			opp-hz = /bits/ 64 <2268000000>;
 			opp-level = <5>;
 			clock-latency-ns = <44400>;
+			required-opps = <&eopp05>;
 		};
 		opp06 {
 			opp-hz = /bits/ 64 <2448000000>;
 			opp-level = <6>;
 			clock-latency-ns = <47200>;
+			required-opps = <&eopp06>;
 		};
 		opp07 {
 			opp-hz = /bits/ 64 <2640000000>;
 			opp-level = <7>;
 			clock-latency-ns = <52000>;
+			required-opps = <&eopp07>;
 		};
 		opp08 {
 			opp-hz = /bits/ 64 <2748000000>;
 			opp-level = <8>;
 			clock-latency-ns = <52000>;
+			required-opps = <&eopp08>;
+		};
+	};
+
+	eacc_opp: opp-table-3 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		eopp01: opp01 {
+			opp-level = <0x000000>;
+		};
+		eopp02: opp02 {
+			opp-level = <0x000001>;
+		};
+		eopp03: opp03 {
+			opp-level = <0x000002>;
+		};
+		eopp04: opp04 {
+			opp-level = <0x010103>;
+		};
+		eopp05: opp05 {
+			opp-level = <0x010104>;
+		};
+		eopp06: opp06 {
+			opp-level = <0x010105>;
+		};
+		eopp07: opp07 {
+			opp-level = <0x020206>;
+		};
+		eopp08: opp08 {
+			opp-level = <0x020207>;
+		};
+	};
+
+	pacc_opp: opp-table-2 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		popp01: opp01 {
+			opp-level = <0x000000>;
+		};
+		popp02: opp02 {
+			opp-level = <0x000001>;
+		};
+		popp03: opp03 {
+			opp-level = <0x000002>;
+		};
+		popp04: opp04 {
+			opp-level = <0x000003>;
+		};
+		popp05: opp05 {
+			opp-level = <0x010104>;
+		};
+		popp06: opp06 {
+			opp-level = <0x010105>;
+		};
+		popp07: opp07 {
+			opp-level = <0x010106>;
+		};
+		popp08: opp08 {
+			opp-level = <0x010107>;
+		};
+		popp09: opp09 {
+			opp-level = <0x020108>;
+		};
+		popp10: opp10 {
+			opp-level = <0x020109>;
+		};
+		popp11: opp11 {
+			opp-level = <0x02010a>;
+		};
+		popp12: opp12 {
+			opp-level = <0x02010b>;
+		};
+		popp13: opp13 {
+			opp-level = <0x03020c>;
+		};
+		popp14: opp14 {
+			opp-level = <0x03020d>;
+		};
+		popp15: opp15 {
+			opp-level = <0x03020e>;
+		};
+		popp16: opp16 {
+			opp-level = <0x03020f>;
+		};
+		popp17: opp17 {
+			opp-level = <0x040210>;
+		};
+		popp18: opp18 {
+			opp-level = <0x040211>;
+		};
+		popp19: opp19 {
+			opp-level = <0x040212>;
+		};
+		popp20: opp20 {
+			opp-level = <0x040213>;
+		};
+	};
+
+	pmp_opp: opp-table-4 {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp01 {
+			opp-level = <0x000002>;
 		};
 	};
 
@@ -493,12 +626,14 @@
 			compatible = "apple,t6030-cluster-cpufreq", "apple,t8112-cluster-cpufreq";
 			reg = <0x2 0x10e20000 0 0x1000>;
 			#performance-domain-cells = <0>;
+			power-domains = <&pmp_report_ecpm>;
 		};
 
 		cpufreq_p: cpufreq@211e20000 {
 			compatible = "apple,t6030-cluster-cpufreq", "apple,t8112-cluster-cpufreq";
 			reg = <0x2 0x11e20000 0 0x1000>;
 			#performance-domain-cells = <0>;
+			power-domains = <&pmp_report_pcpm>;
 		};
 
 		sio_dart: iommu@289004000 {
@@ -795,7 +930,7 @@
 			mboxes = <&dcpext0_mbox>;
 			mbox-names = "mbox";
 			#if defined(APPLE_USE_PMP)
-			power-domains = <pmp_report_dispext0>;
+			power-domains = <&pmp_report_dispext0>;
 			#else
 			power-domains = <&ps_dispext0_cpu>;
 			#endif
@@ -862,7 +997,7 @@
 			mbox-names = "mbox";
 			mboxes = <&dcpext1_mbox>;
 			#if defined(APPLE_USE_PMP)
-			power-domains = <pmp_report_dispext1>;
+			power-domains = <&pmp_report_dispext1>;
 			#else
 			power-domains = <&ps_dispext1_cpu>;
 			#endif
@@ -1079,6 +1214,24 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 
+			pmp_report_ecpm: report@2 {
+				compatible = "apple,t6030-pmp-v2-report-entry",
+					     "apple,t6000-pmp-v2-report-entry";
+				reg = <0x2>, <0x0>;
+				label = "pmp-ecpm";
+				#power-domain-cells = <0>;
+				operating-points-v2 = <&eacc_opp>;
+			};
+
+			pmp_report_pcpm: report@3 {
+				compatible = "apple,t6030-pmp-v2-report-entry",
+					     "apple,t6000-pmp-v2-report-entry";
+				reg = <0x3>, <0x1>;
+				label = "pmp-pcpm";
+				#power-domain-cells = <0>;
+				operating-points-v2 = <&pacc_opp>;
+			};
+
 			pmp_report_ane_sys: report@5 {
 				compatible = "apple,t6030-pmp-v2-report-entry",
 					     "apple,t6000-pmp-v2-report-entry";
@@ -1140,28 +1293,31 @@
 			pmp_report_avd_sys: report@b {
 				compatible = "apple,t6030-pmp-v2-report-entry",
 					     "apple,t6000-pmp-v2-report-entry";
-				reg = <0xb>;
+				reg = <0xb>, <0x9>;
 				label = "pmp-avd-sys";
 				#power-domain-cells = <0>;
 				power-domains = <&ps_avd_sys>;
+				operating-points-v2 = <&pmp_opp>;
 			};
 
 			pmp_report_msr: report@c {
 				compatible = "apple,t6030-pmp-v2-report-entry",
 					     "apple,t6000-pmp-v2-report-entry";
-				reg = <0xc>;
+				reg = <0xc>, <0xa>;
 				label = "pmp-msr";
 				#power-domain-cells = <0>;
 				power-domains = <&ps_msr>;
+				operating-points-v2 = <&pmp_opp>;
 			};
 
 			pmp_report_jpg: report@d {
 				compatible = "apple,t6030-pmp-v2-report-entry",
 					     "apple,t6000-pmp-v2-report-entry";
-				reg = <0xd>;
+				reg = <0xd>, <0xb>;
 				label = "pmp-jpg";
 				#power-domain-cells = <0>;
 				power-domains = <&ps_jpg>;
+				operating-points-v2 = <&pmp_opp>;
 				status = "disabled";
 			};
 

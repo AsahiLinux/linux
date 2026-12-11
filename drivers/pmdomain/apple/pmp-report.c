@@ -5,6 +5,7 @@
  * Copyright The Asahi Linux Contributors
  */
 
+#include <linux/bits.h>
 #include <linux/iopoll.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -14,12 +15,14 @@
 #include <linux/pm_domain.h>
 
 #define PMP_REPORT_READY 0x1
+#define PMP_DVFS_EN BIT(61)
 
 struct apple_pmp_report_offsets {
 	u32 tgt_read;
 	u32 tgt_write;
 	u32 actual;
 	u32 status;
+	u32 dvfs_write;
 };
 
 struct apple_pmp_report {
@@ -59,6 +62,7 @@ static const struct apple_pmp_report_offsets apple_pmp_offsets_t600x = {
 	.tgt_write = 0x107c0,
 	.actual = 0x1000,
 	.status = 0x10,
+	.dvfs_write = 0x10840,
 };
 
 static const struct apple_pmp_report_offsets apple_pmp_offsets_t602x = {
@@ -66,6 +70,7 @@ static const struct apple_pmp_report_offsets apple_pmp_offsets_t602x = {
 	.tgt_write = 0x11000,
 	.actual = 0x2080,
 	.status = 0x10,
+	.dvfs_write = 0x11080,
 };
 
 static const struct apple_pmp_report_offsets apple_pmp_offsets_t6030 = {
@@ -73,6 +78,7 @@ static const struct apple_pmp_report_offsets apple_pmp_offsets_t6030 = {
 	.tgt_write = 0x108c0,
 	.actual = 0x11c0,
 	.status = 0x10,
+	.dvfs_write = 0x10900,
 };
 
 static const struct apple_pmp_report_offsets apple_pmp_offsets_t8112 = {
@@ -80,6 +86,7 @@ static const struct apple_pmp_report_offsets apple_pmp_offsets_t8112 = {
 	.tgt_write = 0x10500,
 	.actual = 0xa40,
 	.status = 0x10,
+	.dvfs_write = 0x10540,
 };
 
 static const struct apple_pmp_report_offsets apple_pmp_offsets_t8122 = {
@@ -87,6 +94,7 @@ static const struct apple_pmp_report_offsets apple_pmp_offsets_t8122 = {
 	.tgt_write = 0x10800,
 	.actual = 0x1080,
 	.status = 0x10,
+	.dvfs_write = 0x10880,
 };
 
 static const struct of_device_id apple_pmp_report_of_match[] = {
@@ -110,6 +118,7 @@ struct apple_pmp_report_entry {
 	struct device *dev;
 	struct generic_pm_domain genpd;
 	u32 id;
+	u32 dvfs_id;
 };
 
 #define genpd_to_apple_pmp_report_entry(_genpd) \
@@ -141,6 +150,21 @@ static int apple_pmp_report_set_state(struct generic_pm_domain *genpd, bool enab
 		50000);
 }
 
+static int apple_pmp_report_set_performance_state(struct generic_pm_domain *genpd, unsigned int state)
+{
+	struct apple_pmp_report_entry *ent = genpd_to_apple_pmp_report_entry(genpd);
+	struct apple_pmp_report *rep = dev_get_drvdata(ent->dev->parent);
+	u32 reg = rep->offsets->dvfs_write + ent->dvfs_id * 8;
+
+	writeq(PMP_DVFS_EN |
+		((u64)(state >> 16 & 0xff) << 48) |
+		((u64)(state >> 8 & 0xff) << 32) |
+		(state & 0xff),
+	       rep->base + reg);
+	/* can we check? */
+	return 0;
+}
+
 static int apple_pmp_report_entry_power_on(struct generic_pm_domain *genpd)
 {
 	return apple_pmp_report_set_state(genpd, true);
@@ -166,9 +190,14 @@ static int apple_pmp_report_entry_probe(struct platform_device *pdev)
 
 	ent->dev = dev;
 
-	ret = of_property_read_u32(node, "reg", &ent->id);
+	ret = of_property_read_u32_index(node, "reg", 0, &ent->id);
 	if (ret)
 		return dev_err_probe(dev, ret, "missing reg property\n");
+
+	ret = of_property_read_u32_index(node, "reg", 1, &ent->dvfs_id);
+	if (!ret)
+		ent->genpd.set_performance_state =
+			apple_pmp_report_set_performance_state;
 
 	ret = of_property_read_string(node, "label", &name);
 	if (ret < 0)
@@ -179,6 +208,7 @@ static int apple_pmp_report_entry_probe(struct platform_device *pdev)
 		apple_pmp_report_set_state(&ent->genpd, true);
 	}
 
+	ent->genpd.flags |= GENPD_FLAG_IRQ_SAFE;
 	ent->genpd.name = name;
 	ent->genpd.power_on = apple_pmp_report_entry_power_on;
 	ent->genpd.power_off = apple_pmp_report_entry_power_off;

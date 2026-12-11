@@ -19,6 +19,9 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
+#include <linux/pm_domain.h>
 #include <linux/pm_opp.h>
 #include <linux/slab.h>
 
@@ -69,8 +72,16 @@ struct apple_soc_cpufreq_info {
 	u64 ps1_shift;
 };
 
+struct apple_cluster {
+	struct device *dev;
+	u32 pm_required_pstate[32];
+	void __iomem *reg_base;
+	const struct apple_soc_cpufreq_info *info;
+};
+
 struct apple_cpu_priv {
 	struct device *cpu_dev;
+	struct apple_cluster *cluster;
 	void __iomem *reg_base;
 	const struct apple_soc_cpufreq_info *info;
 };
@@ -173,6 +184,7 @@ static int apple_soc_cpufreq_set_target(struct cpufreq_policy *policy,
 {
 	struct apple_cpu_priv *priv = policy->driver_data;
 	unsigned int pstate = policy->freq_table[index].driver_data;
+	unsigned int pmpstate = priv->cluster->pm_required_pstate[index];
 	u64 reg;
 
 	/* Fallback for newer SoCs */
@@ -193,6 +205,8 @@ static int apple_soc_cpufreq_set_target(struct cpufreq_policy *policy,
 
 	writeq_relaxed(reg, priv->reg_base + APPLE_DVFS_CMD);
 
+	dev_pm_genpd_set_performance_state(priv->cluster->dev, pmpstate);
+
 	return 0;
 }
 
@@ -205,12 +219,29 @@ static unsigned int apple_soc_cpufreq_fast_switch(struct cpufreq_policy *policy,
 	return policy->freq_table[policy->cached_resolved_idx].frequency;
 }
 
+static struct apple_cluster *
+apple_cluster_from_device_node(struct device_node *np)
+{
+	struct platform_device *pdev;
+	struct apple_cluster *cluster;
+
+	pdev = of_find_device_by_node(np);
+	of_node_put(np);
+	if (!pdev)
+		return NULL;
+
+	cluster = platform_get_drvdata(pdev);
+	put_device(&pdev->dev);
+	if (!cluster)
+		return NULL;
+
+	return cluster;
+}
+
 static int apple_soc_cpufreq_find_cluster(struct cpufreq_policy *policy,
-					  void __iomem **reg_base,
-					  const struct apple_soc_cpufreq_info **info)
+					  struct apple_cluster **cluster)
 {
 	struct of_phandle_args args;
-	const struct of_device_id *match;
 	int ret = 0;
 
 	ret = of_perf_domain_get_sharing_cpumask(policy->cpu, "performance-domains",
@@ -219,16 +250,9 @@ static int apple_soc_cpufreq_find_cluster(struct cpufreq_policy *policy,
 	if (ret < 0)
 		return ret;
 
-	match = of_match_node(apple_soc_cpufreq_of_match, args.np);
-	of_node_put(args.np);
-	if (!match)
+	*cluster = apple_cluster_from_device_node(args.np);
+	if (!*cluster)
 		return -ENODEV;
-
-	*info = match->data;
-
-	*reg_base = of_iomap(args.np, 0);
-	if (!*reg_base)
-		return -ENOMEM;
 
 	return 0;
 }
@@ -237,10 +261,8 @@ static int apple_soc_cpufreq_init(struct cpufreq_policy *policy)
 {
 	int ret, i;
 	unsigned int transition_latency;
-	void __iomem *reg_base;
 	struct device *cpu_dev;
 	struct apple_cpu_priv *priv;
-	const struct apple_soc_cpufreq_info *info;
 	struct cpufreq_frequency_table *freq_table;
 
 	cpu_dev = get_cpu_device(policy->cpu);
@@ -253,7 +275,7 @@ static int apple_soc_cpufreq_init(struct cpufreq_policy *policy)
 	if (!priv)
 		return -ENOMEM;
 
-	ret = apple_soc_cpufreq_find_cluster(policy, &reg_base, &info);
+	ret = apple_soc_cpufreq_find_cluster(policy, &priv->cluster);
 	if (ret) {
 		dev_err(cpu_dev, "%s: failed to get cluster info: %d\n", __func__, ret);
 		goto out_free_priv;
@@ -262,7 +284,7 @@ static int apple_soc_cpufreq_init(struct cpufreq_policy *policy)
 	ret = dev_pm_opp_of_cpumask_add_table(policy->cpus);
 	if (ret < 0) {
 		dev_err(cpu_dev, "%s: failed to add OPP table: %d\n", __func__, ret);
-		goto out_iounmap;
+		goto out_free_priv;
 	}
 
 	ret = dev_pm_opp_get_opp_count(cpu_dev);
@@ -288,12 +310,15 @@ static int apple_soc_cpufreq_init(struct cpufreq_policy *policy)
 			goto out_free_cpufreq_table;
 		}
 		freq_table[i].driver_data = dev_pm_opp_get_level(opp);
+		if (!WARN_ON(i >= ARRAY_SIZE(priv->cluster->pm_required_pstate)))
+			priv->cluster->pm_required_pstate[i] =
+				dev_pm_opp_get_required_pstate(opp, 0);
 		dev_pm_opp_put(opp);
 	}
 
+	priv->info = priv->cluster->info;
+	priv->reg_base = priv->cluster->reg_base;
 	priv->cpu_dev = cpu_dev;
-	priv->reg_base = reg_base;
-	priv->info = info;
 	policy->driver_data = priv;
 	policy->freq_table = freq_table;
 
@@ -312,8 +337,6 @@ out_free_cpufreq_table:
 	dev_pm_opp_free_cpufreq_table(cpu_dev, &freq_table);
 out_free_table:
 	dev_pm_opp_of_cpumask_remove_table(policy->cpus);
-out_iounmap:
-	iounmap(reg_base);
 out_free_priv:
 	kfree(priv);
 	return ret;
@@ -325,7 +348,6 @@ static void apple_soc_cpufreq_exit(struct cpufreq_policy *policy)
 
 	dev_pm_opp_free_cpufreq_table(priv->cpu_dev, &policy->freq_table);
 	dev_pm_opp_of_cpumask_remove_table(policy->cpus);
-	iounmap(priv->reg_base);
 	kfree(priv);
 }
 
@@ -344,20 +366,58 @@ static struct cpufreq_driver apple_soc_cpufreq_driver = {
 	.suspend	= cpufreq_generic_suspend,
 };
 
-static int __init apple_soc_cpufreq_module_init(void)
+static int apple_cpufreq_driver_probe(struct platform_device *pdev)
 {
-	if (!of_machine_is_compatible("apple,arm-platform"))
-		return -ENODEV;
+	struct apple_cluster *cluster;
+	const struct apple_soc_cpufreq_info *data;
+	struct device_node *dn;
+	int ret;
 
-	return cpufreq_register_driver(&apple_soc_cpufreq_driver);
+	data = of_device_get_match_data(&pdev->dev);
+	if (!data)
+		return -EINVAL;
+
+	cluster = devm_kzalloc(&pdev->dev, sizeof(*cluster), GFP_KERNEL);
+	if (!cluster)
+		return -ENOMEM;
+
+	cluster->dev = &pdev->dev;
+	cluster->info = data;
+	cluster->reg_base = devm_platform_ioremap_resource(pdev, 0);
+	if (IS_ERR(cluster->reg_base))
+		return PTR_ERR(cluster->reg_base);
+
+	platform_set_drvdata(pdev, cluster);
+
+	/* wait for all clusters to probe */
+	for_each_matching_node(dn, apple_soc_cpufreq_of_match)
+		if (!apple_cluster_from_device_node(dn))
+			goto done;
+
+	ret = cpufreq_register_driver(&apple_soc_cpufreq_driver);
+	if (ret) {
+		dev_err(&pdev->dev, "Could not register cpufreq driver\n");
+		return ret;
+	}
+
+done:
+	return 0;
 }
-module_init(apple_soc_cpufreq_module_init);
 
-static void __exit apple_soc_cpufreq_module_exit(void)
+static void apple_cpufreq_driver_remove(struct platform_device *pdev)
 {
 	cpufreq_unregister_driver(&apple_soc_cpufreq_driver);
 }
-module_exit(apple_soc_cpufreq_module_exit);
+
+static struct platform_driver apple_cpufreq_driver = {
+	.probe = apple_cpufreq_driver_probe,
+	.remove = apple_cpufreq_driver_remove,
+	.driver = {
+		.name = "apple-cpufreq",
+		.of_match_table = apple_soc_cpufreq_of_match,
+	},
+};
+module_platform_driver(apple_cpufreq_driver);
 
 MODULE_DEVICE_TABLE(of, apple_soc_cpufreq_of_match);
 MODULE_AUTHOR("Hector Martin <marcan@marcan.st>");
