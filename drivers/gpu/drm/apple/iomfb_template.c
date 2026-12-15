@@ -1189,6 +1189,9 @@ static void do_swap(struct apple_dcp *dcp, void *data, void *cookie)
 {
 	struct DCP_FW_NAME(dcp_swap_start_req) start_req = { 0 };
 
+	/* TODO: investigate if the checks can be avoided with more thourough
+	 *       atomic commit checks before the swap.
+	 */
 	if (dcp->connector && dcp->connector->connected && dcp->valid_mode)
 		dcp_swap_start(dcp, false, &start_req, dcp_swap_started, NULL);
 	else
