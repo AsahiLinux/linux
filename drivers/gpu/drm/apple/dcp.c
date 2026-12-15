@@ -339,9 +339,10 @@ int dcp_crtc_atomic_check(struct drm_crtc *crtc, struct drm_atomic_commit *commi
 
 	crtc_state = drm_atomic_get_new_crtc_state(commit, crtc);
 
-	needs_modeset = drm_atomic_crtc_needs_modeset(crtc_state) || !dcp->valid_mode;
-	if (!needs_modeset && !dcp->connector->connected) {
-		dev_err(dcp->dev, "crtc_atomic_check: disconnected but no modeset\n");
+	needs_modeset = drm_atomic_crtc_needs_modeset(crtc_state);
+	if (crtc_state->active && !needs_modeset &&
+	    (!dcp->valid_mode || !dcp->connector->connected)) {
+		dev_err(dcp->dev, "crtc_atomic_check: disconnected/no mode but no modeset\n");
 		return -EINVAL;
 	}
 
