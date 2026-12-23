@@ -18,6 +18,8 @@
 	#address-cells = <2>;
 	#size-cells = <2>;
 
+	dma-coherent;
+
 	clkref: clock-ref {
 		compatible = "fixed-clock";
 		#clock-cells = <0>;
