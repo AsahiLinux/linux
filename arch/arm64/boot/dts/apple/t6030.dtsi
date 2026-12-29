@@ -330,101 +330,121 @@
 			opp-hz = /bits/ 64 <696000000>;
 			opp-level = <1>;
 			clock-latency-ns = <8600>;
+			opp-microwatt = <122000>;
 		};
 		opp02 {
 			opp-hz = /bits/ 64 <1092000000>;
 			opp-level = <2>;
 			clock-latency-ns = <18700>;
+			opp-microwatt = <216000>;
 		};
 		opp03 {
 			opp-hz = /bits/ 64 <1356000000>;
 			opp-level = <3>;
 			clock-latency-ns = <20700>;
+			opp-microwatt = <301000>;
 		};
 		opp04 {
 			opp-hz = /bits/ 64 <1596000000>;
 			opp-level = <4>;
 			clock-latency-ns = <24800>;
+			opp-microwatt = <365000>;
 		};
 		opp05 {
 			opp-hz = /bits/ 64 <1884000000>;
 			opp-level = <5>;
 			clock-latency-ns = <30700>;
+			opp-microwatt = <479000>;
 		};
 		opp06 {
 			opp-hz = /bits/ 64 <2172000000>;
 			opp-level = <6>;
 			clock-latency-ns = <34400>;
+			opp-microwatt = <600000>;
 		};
 		opp07 {
 			opp-hz = /bits/ 64 <2424000000>;
 			opp-level = <7>;
 			clock-latency-ns = <39600>;
+			opp-microwatt = <886000>;
 		};
 		opp08 {
 			opp-hz = /bits/ 64 <2616000000>;
 			opp-level = <8>;
 			clock-latency-ns = <40000>;
+			opp-microwatt = <1048000>;
 		};
 		opp09 {
 			opp-hz = /bits/ 64 <2808000000>;
 			opp-level = <9>;
 			clock-latency-ns = <41800>;
+			opp-microwatt = <1170000>;
 		};
 		opp10 {
 			opp-hz = /bits/ 64 <2988000000>;
 			opp-level = <10>;
 			clock-latency-ns = <45300>;
+			opp-microwatt = <1384000>;
 		};
 		opp11 {
 			opp-hz = /bits/ 64 <3144000000>;
 			opp-level = <11>;
 			clock-latency-ns = <46700>;
+			opp-microwatt = <1472000>;
 		};
 		opp12 {
 			opp-hz = /bits/ 64 <3288000000>;
 			opp-level = <12>;
 			clock-latency-ns = <49200>;
+			opp-microwatt = <1622000>;
 		};
 		opp13 {
 			opp-hz = /bits/ 64 <3420000000>;
 			opp-level = <13>;
 			clock-latency-ns = <53900>;
+			opp-microwatt = <1679000>;
 		};
 		opp14 {
 			opp-hz = /bits/ 64 <3576000000>;
 			opp-level = <14>;
 			clock-latency-ns = <53700>;
+			opp-microwatt = <1712000>;
 		};
 		opp15 {
 			opp-hz = /bits/ 64 <3624000000>;
 			opp-level = <15>;
 			clock-latency-ns = <54000>;
+			opp-microwatt = <1719000>;
 		};
 		opp16 {
 			opp-hz = /bits/ 64 <3708000000>;
 			opp-level = <16>;
 			clock-latency-ns = <54000>;
+			opp-microwatt = <1772000>;
 		};
 		opp17 {
 			opp-hz = /bits/ 64 <3780000000>;
 			opp-level = <17>;
 			clock-latency-ns = <54100>;
+			opp-microwatt = <1876000>;
 		};
 		opp18 {
 			opp-hz = /bits/ 64 <3864000000>;
 			opp-level = <18>;
 			clock-latency-ns = <54300>;
+			opp-microwatt = <2019000>;
 		};
 		opp19 {
 			opp-hz = /bits/ 64 <3960000000>;
 			opp-level = <19>;
 			clock-latency-ns = <58400>;
+			opp-microwatt = <2119000>;
 		};
 		opp20 {
 			opp-hz = /bits/ 64 <4056000000>;
 			opp-level = <20>;
 			clock-latency-ns = <58700>;
+			opp-microwatt = <2180000>;
 		};
 	};
 
@@ -442,41 +462,49 @@
 			opp-hz = /bits/ 64 <744000000>;
 			opp-level = <1>;
 			clock-latency-ns = <7700>;
+			opp-microwatt = <69000>;
 		};
 		opp02 {
 			opp-hz = /bits/ 64 <1044000000>;
 			opp-level = <2>;
 			clock-latency-ns = <21200>;
+			opp-microwatt = <108000>;
 		};
 		opp03 {
 			opp-hz = /bits/ 64 <1476000000>;
 			opp-level = <3>;
 			clock-latency-ns = <26400>;
+			opp-microwatt = <166000>;
 		};
 		opp04 {
 			opp-hz = /bits/ 64 <2004000000>;
 			opp-level = <4>;
 			clock-latency-ns = <40500>;
+			opp-microwatt = <304000>;
 		};
 		opp05 {
 			opp-hz = /bits/ 64 <2268000000>;
 			opp-level = <5>;
 			clock-latency-ns = <44400>;
+			opp-microwatt = <384000>;
 		};
 		opp06 {
 			opp-hz = /bits/ 64 <2448000000>;
 			opp-level = <6>;
 			clock-latency-ns = <47200>;
+			opp-microwatt = <473000>;
 		};
 		opp07 {
 			opp-hz = /bits/ 64 <2640000000>;
 			opp-level = <7>;
 			clock-latency-ns = <52000>;
+			opp-microwatt = <560000>;
 		};
 		opp08 {
 			opp-hz = /bits/ 64 <2748000000>;
 			opp-level = <8>;
 			clock-latency-ns = <52000>;
+			opp-microwatt = <628000>;
 		};
 	};
 
