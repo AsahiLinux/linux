@@ -6,6 +6,7 @@
 
 use core::marker::{PhantomData, PhantomPinned};
 use core::ptr;
+use core::cell::RefCell;
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use kernel::{
@@ -33,6 +34,7 @@ pub struct AopSensorData<T: MessageProcessor> {
     ty: u32,
     value: AtomicU32,
     msg_proc: T,
+    indio_dev: RefCell<*mut bindings::iio_dev>,
 }
 
 impl<T: MessageProcessor> AopSensorData<T> {
@@ -44,16 +46,30 @@ impl<T: MessageProcessor> AopSensorData<T> {
                 ty,
                 value: AtomicU32::new(0),
                 msg_proc,
+                indio_dev: RefCell::new(ptr::null_mut()),
             },
             GFP_KERNEL,
         )?)
+    }
+    /// Set an associated iio_dev for buffered access.
+    pub fn set_associated_iio_dev(&self, iio_dev: *mut bindings::iio_dev) {
+        self.indio_dev.replace(iio_dev);
     }
 }
 
 impl<T: MessageProcessor> FakehidListener for AopSensorData<T> {
     fn process_fakehid_report(&self, data: &[u8]) -> Result<()> {
-        self.value
-            .store(self.msg_proc.process(data), Ordering::Relaxed);
+        let val = self.msg_proc.process(data);
+        let p: *const u32 = &val;
+        let _ = self.value.try_update(Ordering::Relaxed, Ordering::Relaxed, |v| {
+            if v != val {
+                let iio_dev = *self.indio_dev.borrow();
+                if iio_dev != ptr::null_mut() {
+                    unsafe { bindings::iio_push_to_buffers(iio_dev, p as *const c_void) };
+                }
+                Some(val)
+            } else { None }
+        });
         Ok(())
     }
 }
@@ -91,6 +107,7 @@ struct IIOSpec {
 /// TODO: add documentation
 pub struct IIORegistration<T: MessageProcessor + 'static> {
     dev: *mut bindings::iio_dev,
+    buffer: *mut bindings::iio_buffer,
     spec: Pin<KBox<IIOSpec>>,
     registered: bool,
     _p: PhantomData<AopSensorData<T>>,
@@ -130,13 +147,16 @@ impl<T: MessageProcessor + 'static> IIORegistration<T> {
             },
             GFP_KERNEL,
         )?;
+        let buffer = unsafe { bindings::iio_kfifo_allocate() };
         let mut this = IIORegistration {
             dev: ptr::null_mut(),
+            buffer,
             spec,
             registered: false,
             _p: PhantomData,
         };
         this.dev = unsafe { bindings::iio_device_alloc(data.dev.as_raw(), 0) };
+        data.set_associated_iio_dev(this.dev);
         unsafe {
             (*this.dev).priv_ = data.clone().into_foreign().cast();
             (*this.dev).name = name.as_ptr() as _;
@@ -144,6 +164,14 @@ impl<T: MessageProcessor + 'static> IIORegistration<T> {
             (*this.dev).channels = this.spec.spec.as_ptr();
             (*this.dev).num_channels = this.spec.spec.len() as i32;
             (*this.dev).info = &this.spec.vtable;
+            (*this.dev).modes = (bindings::BINDINGS_INDIO_DIRECT_MODE |
+                                bindings::BINDINGS_INDIO_BUFFER_SOFTWARE |
+                                bindings::BINDINGS_INDIO_HARDWARE_TRIGGERED) as i32;
+            let ret = bindings::iio_device_attach_buffer(this.dev, buffer);
+            if ret < 0 {
+                dev_err!(data.dev, "Unable to attach buffer to iio device");
+                return Err(Error::from_errno(ret));
+            }
         }
         let ret = unsafe { bindings::__iio_device_register(this.dev, module.as_ptr()) };
         if ret < 0 {
@@ -163,6 +191,7 @@ impl<T: MessageProcessor + 'static> Drop for IIORegistration<T> {
                     bindings::iio_device_unregister(self.dev);
                 }
                 Arc::<AopSensorData<T>>::from_foreign((*self.dev).priv_.cast());
+                bindings::iio_kfifo_free(self.buffer);
                 bindings::iio_device_free(self.dev);
             }
         }
