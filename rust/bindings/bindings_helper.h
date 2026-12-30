@@ -68,6 +68,8 @@
 #include <linux/fs.h>
 #include <linux/i2c.h>
 #include <linux/iio/iio.h>
+#include <linux/iio/buffer.h>
+#include <linux/iio/kfifo_buf.h>
 #include <linux/iio/types.h>
 #include <linux/interrupt.h>
 #include <linux/io-pgtable.h>
@@ -146,6 +148,9 @@ const u32 BINDINGS_IIO_CHAN_INFO_RAW = IIO_CHAN_INFO_RAW;
 const u32 BINDINGS_IIO_CHAN_INFO_PROCESSED = IIO_CHAN_INFO_PROCESSED;
 const u32 BINDINGS_IIO_ANGL = IIO_ANGL;
 const u32 BINDINGS_IIO_LIGHT = IIO_LIGHT;
+const u32 BINDINGS_INDIO_DIRECT_MODE = INDIO_DIRECT_MODE;
+const u32 BINDINGS_INDIO_BUFFER_SOFTWARE = INDIO_BUFFER_SOFTWARE;
+const u32 BINDINGS_INDIO_HARDWARE_TRIGGERED = INDIO_HARDWARE_TRIGGERED;
 
 const xa_mark_t RUST_CONST_HELPER_XA_PRESENT = XA_PRESENT;
 

@@ -126,15 +126,36 @@ impl platform::Driver for IIOAopAlsDriver {
         let offset = get_lux_offset(adata.as_ref(), pdev, &service)?;
         let data = AopSensorData::new(dev.into(), ty, MsgProc(offset))?;
         adata.add_fakehid_listener(service, data.clone())?;
-        enable_als(adata.as_ref(), pdev, &service)?;
-        let info_mask = 1 << bindings::BINDINGS_IIO_CHAN_INFO_PROCESSED;
-        Ok(IIOAopAlsDriver(IIORegistration::<MsgProc>::new(
-            data,
-            c"aop-sensors-als",
-            ty,
-            info_mask,
-            module::this_module::<crate::LocalModule>(),
-        )?))
+        let init_rest = || {
+            enable_als(adata.as_ref(), pdev, &service)?;
+            let info_mask = 1 << bindings::BINDINGS_IIO_CHAN_INFO_PROCESSED;
+            Ok(IIOAopAlsDriver(IIORegistration::<MsgProc>::new(
+                data,
+                c"aop-sensors-als",
+                ty,
+                info_mask,
+                module::this_module::<crate::LocalModule>(),
+            )?))
+        };
+        let r = init_rest();
+        if r.is_err() {
+            adata.remove_fakehid_listener(&service);
+        }
+        r
+    }
+
+    fn unbind<'bound>(
+        pdev: &'bound platform::Device<Core<'_>>,
+        _this: Pin<&Self::Data<'bound>>
+    ) {
+        let dev = pdev.as_ref();
+        let parent = dev.parent().unwrap();
+        // SAFETY: our parent is AOP, and AopDriver is repr(transparent) for Arc<dyn Aop>
+        let adata_ptr = unsafe { Pin::<KBox<Arc<dyn AOP>>>::borrow(parent.get_drvdata()) };
+        let adata = (&*adata_ptr).clone();
+        // SAFETY: AOP sets the platform data correctly
+        let service = unsafe { *((*dev.as_raw()).platform_data as *const EPICService) };
+        adata.remove_fakehid_listener(&service);
     }
 }
 
