@@ -16,11 +16,13 @@
 #include <linux/slab.h>
 #include <linux/soc/apple/rtkit.h>
 
+#include <drm/drm_atomic.h>
 #include <drm/drm_edid.h>
 #include <drm/drm_fb_dma_helper.h>
 #include <drm/drm_fourcc.h>
 #include <drm/drm_framebuffer.h>
 #include <drm/drm_gem_dma_helper.h>
+#include <drm/drm_modeset_lock.h>
 #include <drm/drm_probe_helper.h>
 #include <drm/drm_vblank.h>
 
@@ -224,6 +226,81 @@ void dcp_ack(struct apple_dcp *dcp, enum dcp_context_id context)
 			 dcpep_ack(context));
 }
 
+static int dcp_retrain_link(struct apple_dcp *dcp,
+			    struct apple_connector *connector)
+{
+	struct drm_device *dev = connector->base.dev;
+	struct drm_modeset_acquire_ctx ctx;
+	struct drm_atomic_commit *commit;
+	struct drm_connector_state *conn_state;
+	struct drm_crtc_state *crtc_state;
+	struct drm_crtc *crtc;
+	int ret;
+
+	drm_modeset_acquire_init(&ctx, 0);
+retry:
+	ret = drm_modeset_lock(&dev->mode_config.connection_mutex, &ctx);
+	if (ret)
+		goto out;
+
+	if (dcp->crashed || !connector->connected || dcp->valid_mode)
+		goto out;
+
+	if (!connector->base.state || !connector->base.state->crtc)
+		goto out;
+
+	crtc = connector->base.state->crtc;
+	ret = drm_modeset_lock(&crtc->mutex, &ctx);
+	if (ret)
+		goto out;
+
+	if (!crtc->state || !crtc->state->active)
+		goto out;
+
+	if (!lookup_mode(dcp, &crtc->state->mode)) {
+		dev_dbg(dcp->dev, "%s: active mode no longer supported\n",
+			__func__);
+		goto out;
+	}
+
+	commit = drm_atomic_commit_alloc(dev);
+	if (!commit) {
+		ret = -ENOMEM;
+		goto out;
+	}
+	commit->acquire_ctx = &ctx;
+
+	conn_state = drm_atomic_get_connector_state(commit, &connector->base);
+	if (IS_ERR(conn_state)) {
+		ret = PTR_ERR(conn_state);
+		goto put_commit;
+	}
+
+	crtc_state = drm_atomic_get_crtc_state(commit, crtc);
+	if (IS_ERR(crtc_state)) {
+		ret = PTR_ERR(crtc_state);
+		goto put_commit;
+	}
+
+	crtc_state->mode_changed = true;
+	crtc_state->color_mgmt_changed = true;
+	conn_state->link_status = DRM_MODE_LINK_STATUS_GOOD;
+
+	ret = drm_atomic_commit(commit);
+put_commit:
+	drm_atomic_commit_put(commit);
+out:
+	if (ret == -EDEADLK) {
+		drm_modeset_backoff(&ctx);
+		goto retry;
+	}
+
+	drm_modeset_drop_locks(&ctx);
+	drm_modeset_acquire_fini(&ctx);
+
+	return ret;
+}
+
 /*
  * Helper to send a DRM hotplug event. The DCP is accessed from a single
  * (RTKit) thread. To handle hotplug callbacks, we need to call
@@ -248,10 +325,19 @@ void dcp_hotplug(struct work_struct *work)
 		drm_edid_connector_update(&connector->base, connector->drm_edid);
 	}
 
+	if (connector->connected && !dcp->valid_mode) {
+		int ret = dcp_retrain_link(dcp, connector);
+
+		if (ret)
+			dev_warn(dcp->dev, "%s: failed to retrain link: %d\n",
+				 __func__, ret);
+	}
+
 	/*
-	 * DCP defers link training until we set a display mode. But we set
-	 * display modes from atomic_flush, so userspace needs to trigger a
-	 * flush, or the CRTC gets no signal.
+	 * DCP invalidates the active mode on hotplug. If re-applying the mode
+	 * above did not restore a valid mode (e.g. CRTC inactive, mode no
+	 * longer supported, or modeset failed), mark link-status BAD so
+	 * userspace knows to perform a modeset.
 	 */
 	if (connector->base.state && !dcp->valid_mode && connector->connected)
 		drm_connector_set_link_status_property(&connector->base,
